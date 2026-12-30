@@ -207,3 +207,28 @@ func TestSchedulerRestoresTasksNotAttemptedAfterFailure(t *testing.T) {
 		t.Fatalf("calls=%v", calls)
 	}
 }
+
+type failingPlugin struct{}
+
+func (failingPlugin) Name() string { return "failing" }
+
+func (failingPlugin) Register(registry *ExtensionRegistry) error {
+	if err := registry.Register("partial.extension", "value"); err != nil {
+		return err
+	}
+	return errors.New("plugin initialization failed")
+}
+
+func TestPluginLoadDoesNotPublishPartialExtensions(t *testing.T) {
+	registry := NewExtensionRegistry()
+	manager := NewPluginManager(registry)
+	if err := manager.Load(failingPlugin{}); err == nil {
+		t.Fatal("expected plugin initialization error")
+	}
+	if _, ok := registry.Get("partial.extension"); ok {
+		t.Fatal("failed plugin must not publish partial extensions")
+	}
+	if len(manager.Loaded()) != 0 {
+		t.Fatal("failed plugin must not be marked loaded")
+	}
+}
