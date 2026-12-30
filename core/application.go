@@ -54,14 +54,14 @@ func NewApplication(config *Config, registry *Registry) *Application {
 		registry = NewRegistry()
 	}
 	app := &Application{
-		Container: NewContainer(),
-		Config:    config,
-		Modules:   NewModuleManager(registry),
-		Events:    NewEventDispatcher(),
-		Commands:  NewCommandBus(),
-		Scheduler: NewScheduler(),
+		Container:  NewContainer(),
+		Config:     config,
+		Modules:    NewModuleManager(registry),
+		Events:     NewEventDispatcher(),
+		Commands:   NewCommandBus(),
+		Scheduler:  NewScheduler(),
 		Extensions: NewExtensionRegistry(),
-		state:     ApplicationNew,
+		state:      ApplicationNew,
 	}
 	app.Plugins = NewPluginManager(app.Extensions)
 	return app
