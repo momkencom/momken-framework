@@ -20,7 +20,7 @@ Momken Framework starts as a modular monolith. A single application process owns
 4. Register services and lifecycle hooks.
 5. Freeze the registry before serving requests.
 
-The current foundation implements model registration and hooks. Discovery, dependency resolution, service containers, and registry freezing are planned follow-up work.
+The current foundation implements model registration, dependency resolution, an application-scoped module manager, atomic model batch registration, and lifecycle hooks. Filesystem/package discovery, service containers, registry freezing, and hot reload remain planned follow-up work.
 
 ## Deliberate non-goals for core v0.1
 
