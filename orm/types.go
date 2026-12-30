@@ -11,7 +11,7 @@ const (
 	FieldText       FieldType = "text"
 	FieldInteger    FieldType = "integer"
 	FieldBigInteger FieldType = "big_integer"
-	FieldBoolean   FieldType = "boolean"
+	FieldBoolean    FieldType = "boolean"
 	FieldFloat      FieldType = "float"
 	FieldDecimal    FieldType = "decimal"
 	FieldDate       FieldType = "date"
