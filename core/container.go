@@ -84,7 +84,7 @@ func (c *Container) Register(factory any, lifetime Lifetime) error {
 		}
 		results := fn.Call(args)
 		if len(results) == 2 {
-			if errValue := results[1].Interface(); errValue != nil {
+			if !isNilValue(results[1]) {
 				return nil, errValue.(error)
 			}
 		}
@@ -138,28 +138,30 @@ func (c *Container) resolve(t reflect.Type, stack map[reflect.Type]bool) (any, e
 	value, hasValue := c.values[t]
 	entry := c.entries[t]
 	if !hasValue && entry == nil && t.Kind() == reflect.Interface {
-		var matches []any
+		var matchingValue any
+		var matchingEntry *serviceEntry
+		matchCount := 0
 		for registeredType, candidate := range c.values {
 			if registeredType.Implements(t) {
-				matches = append(matches, candidate)
+				matchingValue = candidate
+				matchCount++
 			}
 		}
 		for registeredType, candidate := range c.entries {
 			if registeredType.Implements(t) {
-				matches = append(matches, candidate)
+				matchingEntry = candidate
+				matchCount++
 			}
 		}
-		if len(matches) > 1 {
+		if matchCount > 1 {
 			c.mu.RUnlock()
 			return nil, fmt.Errorf("multiple services implement %v; register an explicit binding", t)
 		}
-		if len(matches) == 1 {
-			if candidate, ok := matches[0].(any); ok {
-				if service, isEntry := candidate.(*serviceEntry); isEntry {
-					entry = service
-				} else {
-					value, hasValue = candidate, true
-				}
+		if matchCount == 1 {
+			if matchingEntry != nil {
+				entry = matchingEntry
+			} else {
+				value, hasValue = matchingValue, true
 			}
 		}
 	}
