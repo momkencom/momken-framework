@@ -56,6 +56,8 @@ func (s *Scheduler) Cancel(name string) bool {
 
 // RunDue executes tasks due at or before now in time/name order.
 // Due tasks are claimed before execution. A failing task is not retried implicitly;\n// tasks not yet attempted are returned to the queue.
+// RunDue executes tasks due at or before now in time/name order.
+// A failed task is not retried implicitly; tasks not yet attempted are restored.
 func (s *Scheduler) RunDue(ctx context.Context, now time.Time) error {
 	s.mu.Lock()
 	due := make([]Task, 0)
@@ -72,17 +74,17 @@ func (s *Scheduler) RunDue(ctx context.Context, now time.Time) error {
 		}
 		return due[i].At.Before(due[j].At)
 	})
-	var result error
-	for _, task := range due {
+	for i, task := range due {
 		if err := ctx.Err(); err != nil {
+			s.restore(due[i:])
 			return err
 		}
 		if err := task.Run(ctx); err != nil {
-			result = fmt.Errorf("scheduled task %q: %w", task.Name, err)
-			break
+			s.restore(due[i+1:])
+			return fmt.Errorf("scheduled task %q: %w", task.Name, err)
 		}
 	}
-	return result
+	return nil
 }
 
 func (s *Scheduler) restore(tasks []Task) {
