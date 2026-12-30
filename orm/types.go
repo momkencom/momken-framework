@@ -7,18 +7,18 @@ type FieldType string
 
 const (
 	FieldAuto       FieldType = "auto"
-	FieldString    FieldType = "string"
-	FieldText      FieldType = "text"
-	FieldInteger   FieldType = "integer"
+	FieldString     FieldType = "string"
+	FieldText       FieldType = "text"
+	FieldInteger    FieldType = "integer"
 	FieldBigInteger FieldType = "big_integer"
 	FieldBoolean   FieldType = "boolean"
-	FieldFloat     FieldType = "float"
-	FieldDecimal   FieldType = "decimal"
-	FieldDate      FieldType = "date"
-	FieldDateTime  FieldType = "datetime"
-	FieldJSON      FieldType = "json"
-	FieldUUID      FieldType = "uuid"
-	FieldBinary    FieldType = "binary"
+	FieldFloat      FieldType = "float"
+	FieldDecimal    FieldType = "decimal"
+	FieldDate       FieldType = "date"
+	FieldDateTime   FieldType = "datetime"
+	FieldJSON       FieldType = "json"
+	FieldUUID       FieldType = "uuid"
+	FieldBinary     FieldType = "binary"
 )
 
 type Field struct {
