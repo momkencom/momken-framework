@@ -48,6 +48,7 @@ func (r *HookRegistry) Run(ctx context.Context, event Lifecycle, values map[stri
 	r.mu.RLock()
 	hooks := append([]Hook(nil), r.hooks[event]...)
 	r.mu.RUnlock()
+
 	for _, hook := range hooks {
 		if err := hook(ctx, values); err != nil {
 			return fmt.Errorf("%s hook: %w", event, err)
