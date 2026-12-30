@@ -24,7 +24,6 @@ type EventSubscription struct {
 type eventSubscriber struct {
 	EventSubscription
 	handler EventHandler
-	order   uint64
 }
 
 // EventDispatcher delivers events synchronously to a stable snapshot of subscribers.
@@ -49,8 +48,7 @@ func (d *EventDispatcher) Subscribe(event string, priority int, handler EventHan
 	id := d.nextID.Add(1)
 	sub := eventSubscriber{
 		EventSubscription: EventSubscription{ID: id, Event: event, Priority: priority},
-		handler: handler,
-		order: id,
+		handler:            handler,
 	}
 	d.mu.Lock()
 	d.subscribers[event] = append(d.subscribers[event], sub)
