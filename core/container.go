@@ -40,7 +40,7 @@ func NewContainer() *Container {
 }
 
 func (c *Container) RegisterValue(value any) error {
-	if value == nil {
+	if value == nil || isNilValue(reflect.ValueOf(value)) {
 		return fmt.Errorf("service value cannot be nil")
 	}
 	t := reflect.TypeOf(value)
@@ -65,8 +65,8 @@ func (c *Container) Register(factory any, lifetime Lifetime) error {
 	}
 	fn := reflect.ValueOf(factory)
 	ft := fn.Type()
-	if ft.Kind() != reflect.Func || ft.NumOut() < 1 || ft.NumOut() > 2 {
-		return fmt.Errorf("factory must be a function returning service and optional error")
+	if ft.Kind() != reflect.Func || ft.IsVariadic() || ft.NumOut() < 1 || ft.NumOut() > 2 {
+		return fmt.Errorf("factory must be a non-variadic function returning service and optional error")
 	}
 	if ft.NumOut() == 2 && !ft.Out(1).Implements(reflect.TypeOf((*error)(nil)).Elem()) {
 		return fmt.Errorf("factory second return value must implement error")
@@ -117,6 +117,9 @@ func (c *Container) Resolve(target any) (any, error) {
 }
 
 func (c *Container) Get(serviceType reflect.Type) (any, error) {
+	if serviceType == nil {
+		return nil, fmt.Errorf("service type cannot be nil")
+	}
 	return c.resolve(serviceType, map[reflect.Type]bool{})
 }
 
@@ -135,17 +138,27 @@ func (c *Container) resolve(t reflect.Type, stack map[reflect.Type]bool) (any, e
 	value, hasValue := c.values[t]
 	entry := c.entries[t]
 	if !hasValue && entry == nil && t.Kind() == reflect.Interface {
+		var matches []any
 		for registeredType, candidate := range c.values {
 			if registeredType.Implements(t) {
-				value, hasValue = candidate, true
-				break
+				matches = append(matches, candidate)
 			}
 		}
-		if !hasValue {
-			for registeredType, candidate := range c.entries {
-				if registeredType.Implements(t) {
-					entry = candidate
-					break
+		for registeredType, candidate := range c.entries {
+			if registeredType.Implements(t) {
+				matches = append(matches, candidate)
+			}
+		}
+		if len(matches) > 1 {
+			c.mu.RUnlock()
+			return nil, fmt.Errorf("multiple services implement %v; register an explicit binding", t)
+		}
+		if len(matches) == 1 {
+			if candidate, ok := matches[0].(any); ok {
+				if service, isEntry := candidate.(*serviceEntry); isEntry {
+					entry = service
+				} else {
+					value, hasValue = candidate, true
 				}
 			}
 		}
