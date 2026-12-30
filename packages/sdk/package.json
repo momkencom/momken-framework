@@ -1,0 +1,12 @@
+{
+  "name": "@momken/framework-sdk",
+  "version": "0.1.0",
+  "private": false,
+  "description": "TypeScript contracts and helpers for Momken Framework",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "scripts": { "build": "tsc -p tsconfig.json", "test": "npm run build" },
+  "devDependencies": { "typescript": "^5.7.3" }
+}
