@@ -30,25 +30,29 @@ type ModuleShutdown interface {
 }
 
 type Application struct {
-	Container *Container
-	Config *Config
-	Modules *ModuleManager
-	mu sync.Mutex
-	state ApplicationState
-	providers []ServiceProvider
-	booted []ServiceProvider
-	modules []ModuleLifecycle
+	Container     *Container
+	Config        *Config
+	Modules       *ModuleManager
+	mu            sync.Mutex
+	state         ApplicationState
+	providers     []ServiceProvider
+	booted        []ServiceProvider
+	modules       []ModuleLifecycle
 	bootedModules []ModuleLifecycle
 }
 
 func NewApplication(config *Config, registry *Registry) *Application {
-	if config == nil { config = NewConfig(nil) }
-	if registry == nil { registry = NewRegistry() }
+	if config == nil {
+		config = NewConfig(nil)
+	}
+	if registry == nil {
+		registry = NewRegistry()
+	}
 	return &Application{
 		Container: NewContainer(),
-		Config: config,
-		Modules: NewModuleManager(registry),
-		state: ApplicationNew,
+		Config:    config,
+		Modules:   NewModuleManager(registry),
+		state:     ApplicationNew,
 	}
 }
 
@@ -59,22 +63,34 @@ func (a *Application) State() ApplicationState {
 }
 
 func (a *Application) AddProvider(provider ServiceProvider) error {
-	if provider == nil { return fmt.Errorf("service provider cannot be nil") }
+	if provider == nil {
+		return fmt.Errorf("service provider cannot be nil")
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.state != ApplicationNew { return fmt.Errorf("providers can only be added before bootstrap") }
+	if a.state != ApplicationNew {
+		return fmt.Errorf("providers can only be added before bootstrap")
+	}
 	a.providers = append(a.providers, provider)
 	return nil
 }
 
 func (a *Application) AddModule(module ModuleLifecycle) error {
-	if module == nil { return fmt.Errorf("module cannot be nil") }
-	if module.Name() == "" { return fmt.Errorf("module name is required") }
+	if module == nil {
+		return fmt.Errorf("module cannot be nil")
+	}
+	if module.Name() == "" {
+		return fmt.Errorf("module name is required")
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.state != ApplicationNew { return fmt.Errorf("modules can only be added before bootstrap") }
+	if a.state != ApplicationNew {
+		return fmt.Errorf("modules can only be added before bootstrap")
+	}
 	for _, existing := range a.modules {
-		if existing.Name() == module.Name() { return fmt.Errorf("module %q is already registered", module.Name()) }
+		if existing.Name() == module.Name() {
+			return fmt.Errorf("module %q is already registered", module.Name())
+		}
 	}
 	a.modules = append(a.modules, module)
 	return nil
@@ -152,14 +168,18 @@ func (a *Application) shutdownBooted(ctx context.Context) error {
 	a.bootedModules = nil
 	a.mu.Unlock()
 	var result error
-	for i := len(modules)-1; i >= 0; i-- {
+	for i := len(modules) - 1; i >= 0; i-- {
 		if module, ok := modules[i].(ModuleShutdown); ok {
-			if err := module.Shutdown(ctx); err != nil { result = errors.Join(result, fmt.Errorf("shutdown module %q: %w", modules[i].Name(), err)) }
+			if err := module.Shutdown(ctx); err != nil {
+				result = errors.Join(result, fmt.Errorf("shutdown module %q: %w", modules[i].Name(), err))
+			}
 		}
 	}
-	for i := len(booted)-1; i >= 0; i-- {
+	for i := len(booted) - 1; i >= 0; i-- {
 		if provider, ok := booted[i].(ShutdownProvider); ok {
-			if err := provider.Shutdown(ctx); err != nil { result = errors.Join(result, fmt.Errorf("shutdown provider %T: %w", booted[i], err)) }
+			if err := provider.Shutdown(ctx); err != nil {
+				result = errors.Join(result, fmt.Errorf("shutdown provider %T: %w", booted[i], err))
+			}
 		}
 	}
 	a.mu.Lock()
