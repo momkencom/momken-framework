@@ -36,6 +36,29 @@ func (r *ExtensionRegistry) Register(name string, value any) error {
 	return nil
 }
 
+// RegisterMany adds a set of extensions atomically.
+func (r *ExtensionRegistry) RegisterMany(entries map[string]any) error {
+	for name, value := range entries {
+		if name == "" {
+			return fmt.Errorf("extension name is required")
+		}
+		if value == nil {
+			return fmt.Errorf("extension %q value cannot be nil", name)
+		}
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for name := range entries {
+		if _, exists := r.entries[name]; exists {
+			return fmt.Errorf("extension %q is already registered", name)
+		}
+	}
+	for name, value := range entries {
+		r.entries[name] = value
+	}
+	return nil
+}
+
 func (r *ExtensionRegistry) Get(name string) (any, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -82,7 +105,16 @@ func (m *PluginManager) Load(plugin Extension) error {
 			return fmt.Errorf("plugin %q is already loaded", name)
 		}
 	}
-	if err := plugin.Register(m.extensions); err != nil {
+	staged := NewExtensionRegistry()
+	if err := plugin.Register(staged); err != nil {
+		return fmt.Errorf("load plugin %q: %w", name, err)
+	}
+	entries := make(map[string]any)
+	for _, extensionName := range staged.Names() {
+		value, _ := staged.Get(extensionName)
+		entries[extensionName] = value
+	}
+	if err := m.extensions.RegisterMany(entries); err != nil {
 		return fmt.Errorf("load plugin %q: %w", name, err)
 	}
 	m.loaded = append(m.loaded, name)
