@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"sort"
 	"sync"
 )
 
@@ -94,4 +95,3 @@ func (m *PluginManager) Loaded() []string {
 	return append([]string(nil), m.loaded...)
 }
 
-var _ = sort.Strings
