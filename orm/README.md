@@ -1,6 +1,6 @@
 # Momken ORM
 
-A standalone Go ORM foundation with a stable, database-neutral metadata and schema inspection API.
+A standalone Go ORM foundation with a database-neutral metadata, query-building, and schema inspection API.
 
 ## Supported dialects
 
@@ -10,27 +10,16 @@ A standalone Go ORM foundation with a stable, database-neutral metadata and sche
 
 The package uses Go's standard `database/sql` interfaces. Applications choose and register their own database driver; this package does not import or bundle a driver.
 
-## Quick start
+## Connection and inspection
 
 ```go
-package main
+db, err := sql.Open("driver-name", "connection-string")
+if err != nil { return err }
 
-import (
-    "database/sql"
-    "log"
+inspector, err := orm.NewInspector(db, orm.PostgresDialect{})
+if err != nil { return err }
 
-    "github.com/momkencom/momken-framework/orm"
-    _ "your/selected/sql-driver"
-)
-
-func main() {
-    db, err := sql.Open("driver-name", "connection-string")
-    if err != nil { log.Fatal(err) }
-
-    inspector, err := orm.NewInspector(db, orm.PostgresDialect{})
-    if err != nil { log.Fatal(err) }
-    _ = inspector
-}
+tables, err := inspector.InspectTables(ctx, "public")
 ```
 
 ## Model metadata
@@ -48,14 +37,20 @@ err := registry.Register(orm.Model{
 })
 ```
 
-## Schema inspection
+## Django-inspired query building
 
 ```go
-tables, err := inspector.InspectTables(ctx, "public")
+query := orm.From(orm.PostgresDialect{}, "contacts").
+    Select("id", "email").
+    Where("active", "=", true).
+    OrderBy("id", true).
+    Limit(25)
+
+sql, args, err := query.Compile()
 ```
 
-The inspector normalizes table and column metadata into the same structures regardless of the selected database dialect. Dialect-specific details remain available in `DatabaseType`.
+QuerySet operations are immutable and compile values to bound parameters. Identifiers are quoted through the selected dialect.
 
 ## Current scope
 
-This first foundation release provides model metadata registration, dialect primitives, and database schema inspection. QuerySet/Manager CRUD, migrations, relation loading, transactions, and model persistence are planned as subsequent layers; they are not represented as implemented yet.
+The initial package provides model metadata registration, dialect primitives, a parameterized SELECT QuerySet builder, and table/column introspection. Index and foreign-key inspection, migrations, relation loading, transactions, CRUD execution, and model persistence are planned next; they are not represented as implemented yet.
