@@ -1,0 +1,6 @@
+/packages/sdk/node_modules/
+/packages/sdk/dist/
+.env
+.env.*
+!.env.example
+.DS_Store
