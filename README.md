@@ -28,9 +28,9 @@ A modular enterprise application framework with a Go core engine and a TypeScrip
 ## Quick start
 
 ```bash
-go test ./...
+go test -race ./...
 go vet ./...
-cd packages/sdk && npm ci && npm test
+cd packages/sdk && npm install && npm test
 ```
 
 ## Go example
