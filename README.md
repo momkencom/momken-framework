@@ -14,7 +14,7 @@ A modular enterprise application framework with a Go core engine and a TypeScrip
 
 ## Repository layout
 
-- `core/` — Go model metadata, registry, validation, module loading, and lifecycle hooks.
+- `core/` — Go model metadata, module loading, dependency injection, configuration, service providers, and application lifecycle.
 - `orm/` — standalone Go ORM foundation, dialect primitives, QuerySet SQL builder, and schema inspection.
 - `packages/sdk/` — TypeScript SDK contracts.
 - `docs/` — architecture and extension guidance.
