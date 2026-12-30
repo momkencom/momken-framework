@@ -91,7 +91,7 @@ func TestModuleManagerRequiresModelNamespaceToMatchModule(t *testing.T) {
 func TestModuleManagerDoesNotMarkLoadedWhenRegistryConflicts(t *testing.T) {
 	registry := NewRegistry()
 	if err := registry.Register(ModelDefinition{
-		Name: "contacts.contact",
+		Name:   "contacts.contact",
 		Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}},
 	}); err != nil {
 		t.Fatal(err)
@@ -126,7 +126,7 @@ func TestModuleManagerLoadsAgainstPreviouslyLoadedDependencies(t *testing.T) {
 		t.Fatalf("unexpected newly loaded modules: %#v", loaded)
 	}
 	if got := manager.LoadedModules(); len(got) != 2 {
-		t.Fatalf("expected two loaded modules, got %d", got)
+		t.Fatalf("expected two loaded modules, got %d", len(got))
 	}
 }
 
@@ -147,7 +147,7 @@ func TestRegistryRegisterManyIsAtomic(t *testing.T) {
 func TestRegistryRegisterManyRejectsDuplicateNamesWithinBatch(t *testing.T) {
 	registry := NewRegistry()
 	model := ModelDefinition{
-		Name: "contacts.contact",
+		Name:   "contacts.contact",
 		Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}},
 	}
 	if err := registry.RegisterMany([]ModelDefinition{model, model}); err == nil {
