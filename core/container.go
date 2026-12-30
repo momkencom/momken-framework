@@ -85,7 +85,7 @@ func (c *Container) Register(factory any, lifetime Lifetime) error {
 		results := fn.Call(args)
 		if len(results) == 2 {
 			if !isNilValue(results[1]) {
-				return nil, errValue.(error)
+				return nil, results[1].Interface().(error)
 			}
 		}
 		if !results[0].IsValid() || isNilValue(results[0]) {
