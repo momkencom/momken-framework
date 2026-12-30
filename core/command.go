@@ -26,9 +26,6 @@ func (b *CommandBus) Register(command any, handler CommandHandler) error {
 		return fmt.Errorf("command handler cannot be nil")
 	}
 	typ := reflect.TypeOf(command)
-	if typ.Kind() == reflect.Ptr {
-		return fmt.Errorf("command prototype must be a value, not a pointer")
-	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if _, exists := b.handlers[typ]; exists {
