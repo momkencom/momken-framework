@@ -55,9 +55,9 @@ func (r *ExtensionRegistry) Names() []string {
 }
 
 type PluginManager struct {
-	mu        sync.Mutex
+	mu         sync.Mutex
 	extensions *ExtensionRegistry
-	loaded    []string
+	loaded     []string
 }
 
 func NewPluginManager(registry *ExtensionRegistry) *PluginManager {
