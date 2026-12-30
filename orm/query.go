@@ -6,25 +6,25 @@ import (
 )
 
 type Condition struct {
-	Column string
+	Column   string
 	Operator string
-	Value any
+	Value    any
 }
 
 type Ordering struct {
-	Column string
+	Column     string
 	Descending bool
 }
 
 // QuerySet is an immutable SQL query builder. Each chain operation returns a copy.
 type QuerySet struct {
-	dialect Dialect
-	table string
-	columns []string
+	dialect    Dialect
+	table      string
+	columns    []string
 	conditions []Condition
-	orderings []Ordering
-	limit int
-	offset int
+	orderings  []Ordering
+	limit      int
+	offset     int
 }
 
 func From(dialect Dialect, table string) QuerySet {
