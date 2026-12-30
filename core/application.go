@@ -33,6 +33,11 @@ type Application struct {
 	Container     *Container
 	Config        *Config
 	Modules       *ModuleManager
+	Events        *EventDispatcher
+	Commands      *CommandBus
+	Scheduler     *Scheduler
+	Extensions    *ExtensionRegistry
+	Plugins       *PluginManager
 	mu            sync.Mutex
 	state         ApplicationState
 	providers     []ServiceProvider
@@ -48,12 +53,18 @@ func NewApplication(config *Config, registry *Registry) *Application {
 	if registry == nil {
 		registry = NewRegistry()
 	}
-	return &Application{
+	app := &Application{
 		Container: NewContainer(),
 		Config:    config,
 		Modules:   NewModuleManager(registry),
+		Events:    NewEventDispatcher(),
+		Commands:  NewCommandBus(),
+		Scheduler: NewScheduler(),
+		Extensions: NewExtensionRegistry(),
 		state:     ApplicationNew,
 	}
+	app.Plugins = NewPluginManager(app.Extensions)
+	return app
 }
 
 func (a *Application) State() ApplicationState {
