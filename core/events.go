@@ -48,7 +48,7 @@ func (d *EventDispatcher) Subscribe(event string, priority int, handler EventHan
 	id := d.nextID.Add(1)
 	sub := eventSubscriber{
 		EventSubscription: EventSubscription{ID: id, Event: event, Priority: priority},
-		handler:            handler,
+		handler:           handler,
 	}
 	d.mu.Lock()
 	d.subscribers[event] = append(d.subscribers[event], sub)
