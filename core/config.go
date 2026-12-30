@@ -16,7 +16,7 @@ type Config struct {
 func NewConfig(values map[string]string) *Config {
 	c := &Config{values: make(map[string]string, len(values))}
 	for key, value := range values {
-		c.values[key] = value
+		c.values[strings.ToLower(key)] = value
 	}
 	return c
 }
