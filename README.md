@@ -14,7 +14,8 @@ A modular enterprise application framework with a Go core engine and a TypeScrip
 
 ## Repository layout
 
-- `core/` — Go model metadata, registry, validation, and lifecycle hooks.
+- `core/` — Go model metadata, registry, validation, module loading, and lifecycle hooks.
+- `orm/` — standalone Go ORM foundation, dialect primitives, QuerySet SQL builder, and schema inspection.
 - `packages/sdk/` — TypeScript SDK contracts.
 - `docs/` — architecture and extension guidance.
 - `.github/workflows/` — continuous integration.
@@ -67,7 +68,7 @@ func main() {
 
 ## Scope
 
-This repository currently implements the **core foundation** only. Database adapters/ORM, authentication, workflows, UI, ERP modules, and marketplace features are intentionally deferred.
+The core foundation and initial standalone ORM package are under active development. Authentication, workflows, UI, ERP modules, and marketplace features remain out of scope for the current foundation.
 
 ## Contributing
 
