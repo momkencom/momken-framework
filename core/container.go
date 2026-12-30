@@ -13,8 +13,6 @@ const (
 	Singleton
 )
 
-type ServiceFactory func(*Container) (any, error)
-
 type serviceEntry struct {
 	factory ServiceFactory
 	lifetime Lifetime
@@ -23,10 +21,18 @@ type serviceEntry struct {
 	err error
 }
 
+type ServiceFactory func(*Container) (any, error)
+
+type resolverState struct {
+	parent *Container
+	stack map[reflect.Type]bool
+}
+
 type Container struct {
 	mu sync.RWMutex
 	entries map[reflect.Type]*serviceEntry
 	values map[reflect.Type]any
+	resolver *resolverState
 }
 
 func NewContainer() *Container {
@@ -57,17 +63,20 @@ func (c *Container) Register(factory any, lifetime Lifetime) error {
 	}
 	resultType := ft.Out(0)
 	entry := &serviceEntry{lifetime: lifetime}
-	entry.factory = func(c *Container) (any, error) {
+	entry.factory = func(scope *Container) (any, error) {
 		args := make([]reflect.Value, ft.NumIn())
 		for i := 0; i < ft.NumIn(); i++ {
-			dependency, err := c.resolve(ft.In(i), map[reflect.Type]bool{})
+			dependency, err := scope.childResolve(ft.In(i))
 			if err != nil { return nil, fmt.Errorf("resolve dependency %v for %v: %w", ft.In(i), resultType, err) }
 			args[i] = reflect.ValueOf(dependency)
 		}
 		results := fn.Call(args)
-		if len(results) == 2 && !results[1].IsNil() { return nil, results[1].Interface().(error) }
-		if !results[0].IsValid() { return nil, fmt.Errorf("factory returned invalid service %v", resultType) }
-		if isNilValue(results[0]) { return nil, fmt.Errorf("factory returned nil service %v", resultType) }
+		if len(results) == 2 {
+			if errValue := results[1].Interface(); errValue != nil { return nil, errValue.(error) }
+		}
+		if !results[0].IsValid() || isNilValue(results[0]) {
+			return nil, fmt.Errorf("factory returned nil service %v", resultType)
+		}
 		return results[0].Interface(), nil
 	}
 	c.mu.Lock()
@@ -89,6 +98,11 @@ func (c *Container) Get(serviceType reflect.Type) (any, error) {
 	return c.resolve(serviceType, map[reflect.Type]bool{})
 }
 
+func (c *Container) childResolve(t reflect.Type) (any, error) {
+	if c.resolver != nil { return c.resolver.parent.resolve(t, c.resolver.stack) }
+	return c.resolve(t, map[reflect.Type]bool{})
+}
+
 func (c *Container) resolve(t reflect.Type, stack map[reflect.Type]bool) (any, error) {
 	if stack[t] { return nil, fmt.Errorf("dependency cycle detected for %v", t) }
 	c.mu.RLock()
@@ -107,27 +121,22 @@ func (c *Container) resolve(t reflect.Type, stack map[reflect.Type]bool) (any, e
 	c.mu.RUnlock()
 	if hasValue { return value, nil }
 	if entry == nil { return nil, fmt.Errorf("service %v is not registered", t) }
+
 	next := make(map[reflect.Type]bool, len(stack)+1)
 	for key, active := range stack { next[key] = active }
 	next[t] = true
-	build := func() (any, error) {
-		return entry.factory(&resolvingContainer{Container:c, stack:next}.Container)
-	}
+	scope := &Container{resolver: &resolverState{parent: c, stack: next}}
 	if entry.lifetime == Singleton {
-		entry.once.Do(func() { entry.value, entry.err = entry.factory(&Container{resolver: &resolverState{parent:c, stack:next}}) })
+		entry.once.Do(func() { entry.value, entry.err = entry.factory(scope) })
 		return entry.value, entry.err
 	}
-	return entry.factory(&Container{resolver: &resolverState{parent:c, stack:next}})
+	return entry.factory(scope)
 }
-
-type resolverState struct { parent *Container; stack map[reflect.Type]bool }
-func (c *Container) childResolve(t reflect.Type)(any,error) {
-	if c.resolver != nil { return c.resolver.parent.resolve(t,c.resolver.stack) }
-	return c.resolve(t,map[reflect.Type]bool{})
-}
-type resolvingContainer struct { Container }
 
 func isNilValue(v reflect.Value) bool {
-	switch v.Kind() { case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Ptr, reflect.Slice: return v.IsNil() }
+	switch v.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Ptr, reflect.Slice:
+		return v.IsNil()
+	}
 	return false
 }
