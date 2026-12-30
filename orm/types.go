@@ -6,7 +6,7 @@ import "time"
 type FieldType string
 
 const (
-	FieldAuto      FieldType = "auto"
+	FieldAuto       FieldType = "auto"
 	FieldString    FieldType = "string"
 	FieldText      FieldType = "text"
 	FieldInteger   FieldType = "integer"
