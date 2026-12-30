@@ -87,11 +87,11 @@ Commands are dispatched by their concrete value type. Register one handler per c
 
 ### Scheduled tasks
 
-The scheduler is deterministic and does not start background goroutines. The host invokes RunDue(ctx, now) from its own worker/ticker. Due tasks are removed before execution and run in timestamp/name order. A failed task is not automatically retried; retry policy belongs to the host or task implementation.
+The scheduler is deterministic and does not start background goroutines. The host invokes RunDue(ctx, now) from its own worker/ticker. Due tasks are claimed and run in timestamp/name order. A failed task is not automatically retried, while tasks not yet attempted are returned to the queue; retry policy belongs to the host or task implementation.
 
 ### Plugins and extension registry
 
-Plugins implement Extension with a stable Name and a Register method. A plugin registers named values in the shared extension registry. Duplicate plugin names and extension keys are rejected. Plugin code is trusted in-process Go code; this API is not a sandbox for untrusted third-party binaries.
+Plugins implement Extension with a stable Name and a Register method. A plugin registers named values in the shared extension registry. Duplicate plugin names and extension keys are rejected. Each plugin registers against a staging registry, and its extensions are committed atomically only after registration succeeds. Plugin code is trusted in-process Go code; this API is not a sandbox for untrusted third-party binaries.
 
 ```go
 type MetricsPlugin struct{}
