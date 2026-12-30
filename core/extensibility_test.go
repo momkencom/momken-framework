@@ -106,3 +106,19 @@ func TestApplicationProvidesExtensibilityServices(t *testing.T) {
 		t.Fatal("application extensibility services must be initialized")
 	}
 }
+
+func TestSchedulerRestoresTasksNotAttemptedAfterFailure(t *testing.T) {
+	scheduler := NewScheduler()
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	sentinel := errors.New("task failed")
+	var calls []string
+	for _, task := range []Task{
+		{Name: "a-fails", At: now, Run: func(context.Context) error { calls = append(calls, "a-fails"); return sentinel }},
+		{Name: "b-pending", At: now, Run: func(context.Context) error { calls = append(calls, "b-pending"); return nil }},
+	} {
+		if err := scheduler.Schedule(task); err != nil { t.Fatal(err) }
+	}
+	if err := scheduler.RunDue(context.Background(), now); !errors.Is(err, sentinel) { t.Fatalf("error=%v", err) }
+	if err := scheduler.RunDue(context.Background(), now); err != nil { t.Fatal(err) }
+	if !reflect.DeepEqual(calls, []string{"a-fails", "b-pending"}) { t.Fatalf("calls=%v", calls) }
+}
