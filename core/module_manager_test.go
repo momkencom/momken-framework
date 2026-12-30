@@ -1,6 +1,7 @@
 package core
 
 import (
+	"sync"
 	"testing"
 )
 
@@ -8,12 +9,18 @@ func TestModuleManagerLoadsDependenciesAndModels(t *testing.T) {
 	registry := NewRegistry()
 	manager := NewModuleManager(registry)
 	loaded, err := manager.Load([]ModuleManifest{
-		{Name: "sales", Version: "1.0.0", Dependencies: []string{"contacts"}, Models: []ModelDefinition{
-			{Name: "sales.order", Fields: []FieldDefinition{{Name: "number", Type: FieldTypeString, Required: true}}},
-		}},
-		{Name: "contacts", Version: "1.0.0", Models: []ModelDefinition{
-			{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}},
-		}},
+		{
+			Name: "sales", Version: "1.0.0", Dependencies: []string{"contacts"},
+			Models: []ModelDefinition{
+				{Name: "sales.order", Fields: []FieldDefinition{{Name: "number", Type: FieldTypeString, Required: true}}},
+			},
+		},
+		{
+			Name: "contacts", Version: "1.0.0",
+			Models: []ModelDefinition{
+				{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}},
+			},
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -33,10 +40,13 @@ func TestModuleManagerLoadIsAtomicOnInvalidModel(t *testing.T) {
 	registry := NewRegistry()
 	manager := NewModuleManager(registry)
 	_, err := manager.Load([]ModuleManifest{
-		{Name: "contacts", Version: "1.0.0", Models: []ModelDefinition{
-			{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}},
-			{Name: "contacts.invalid", Fields: []FieldDefinition{{Name: "bad", Type: "unsupported"}}},
-		}},
+		{
+			Name: "contacts", Version: "1.0.0",
+			Models: []ModelDefinition{
+				{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}},
+				{Name: "contacts.invalid", Fields: []FieldDefinition{{Name: "bad", Type: "unsupported"}}},
+			},
+		},
 	})
 	if err == nil {
 		t.Fatal("expected invalid model error")
@@ -51,9 +61,12 @@ func TestModuleManagerLoadIsAtomicOnInvalidModel(t *testing.T) {
 
 func TestModuleManagerRejectsDuplicateLoadedModule(t *testing.T) {
 	manager := NewModuleManager(NewRegistry())
-	manifest := []ModuleManifest{{Name: "contacts", Version: "1.0.0", Models: []ModelDefinition{
-		{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}},
-	}}}
+	manifest := []ModuleManifest{{
+		Name: "contacts", Version: "1.0.0",
+		Models: []ModelDefinition{
+			{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}},
+		},
+	}}
 	if _, err := manager.Load(manifest); err != nil {
 		t.Fatal(err)
 	}
@@ -64,9 +77,12 @@ func TestModuleManagerRejectsDuplicateLoadedModule(t *testing.T) {
 
 func TestModuleManagerRequiresModelNamespaceToMatchModule(t *testing.T) {
 	manager := NewModuleManager(NewRegistry())
-	_, err := manager.Load([]ModuleManifest{{Name: "contacts", Version: "1.0.0", Models: []ModelDefinition{
-		{Name: "sales.order", Fields: []FieldDefinition{{Name: "number", Type: FieldTypeString}}},
-	}}})
+	_, err := manager.Load([]ModuleManifest{{
+		Name: "contacts", Version: "1.0.0",
+		Models: []ModelDefinition{
+			{Name: "sales.order", Fields: []FieldDefinition{{Name: "number", Type: FieldTypeString}}},
+		},
+	}})
 	if err == nil {
 		t.Fatal("expected namespace mismatch error")
 	}
@@ -74,13 +90,19 @@ func TestModuleManagerRequiresModelNamespaceToMatchModule(t *testing.T) {
 
 func TestModuleManagerDoesNotMarkLoadedWhenRegistryConflicts(t *testing.T) {
 	registry := NewRegistry()
-	if err := registry.Register(ModelDefinition{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}}); err != nil {
+	if err := registry.Register(ModelDefinition{
+		Name: "contacts.contact",
+		Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}},
+	}); err != nil {
 		t.Fatal(err)
 	}
 	manager := NewModuleManager(registry)
-	_, err := manager.Load([]ModuleManifest{{Name: "contacts", Version: "1.0.0", Models: []ModelDefinition{
-		{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}},
-	}}})
+	_, err := manager.Load([]ModuleManifest{{
+		Name: "contacts", Version: "1.0.0",
+		Models: []ModelDefinition{
+			{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}},
+		},
+	}})
 	if err == nil {
 		t.Fatal("expected registry conflict")
 	}
@@ -88,14 +110,6 @@ func TestModuleManagerDoesNotMarkLoadedWhenRegistryConflicts(t *testing.T) {
 		t.Fatal("failed module must not be marked loaded")
 	}
 }
-
-
-package core
-
-import (
-	"sync"
-	"testing"
-)
 
 func TestModuleManagerLoadsAgainstPreviouslyLoadedDependencies(t *testing.T) {
 	manager := NewModuleManager(NewRegistry())
@@ -112,7 +126,7 @@ func TestModuleManagerLoadsAgainstPreviouslyLoadedDependencies(t *testing.T) {
 		t.Fatalf("unexpected newly loaded modules: %#v", loaded)
 	}
 	if got := manager.LoadedModules(); len(got) != 2 {
-		t.Fatalf("expected two loaded modules, got %d", len(got))
+		t.Fatalf("expected two loaded modules, got %d", got)
 	}
 }
 
@@ -132,7 +146,10 @@ func TestRegistryRegisterManyIsAtomic(t *testing.T) {
 
 func TestRegistryRegisterManyRejectsDuplicateNamesWithinBatch(t *testing.T) {
 	registry := NewRegistry()
-	model := ModelDefinition{Name: "contacts.contact", Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}}}
+	model := ModelDefinition{
+		Name: "contacts.contact",
+		Fields: []FieldDefinition{{Name: "name", Type: FieldTypeString}},
+	}
 	if err := registry.RegisterMany([]ModelDefinition{model, model}); err == nil {
 		t.Fatal("expected duplicate model error")
 	}
