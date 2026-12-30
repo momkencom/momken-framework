@@ -126,4 +126,3 @@ func (m *PluginManager) Loaded() []string {
 	defer m.mu.Unlock()
 	return append([]string(nil), m.loaded...)
 }
-
