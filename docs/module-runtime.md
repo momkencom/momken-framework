@@ -12,7 +12,7 @@ A module may only register models under its own namespace: module `contacts` may
 
 The registry validates the entire model batch and checks all name conflicts before mutating its internal map. A failed module load does not mark any module as loaded and does not leave partially registered models behind.
 
-Concurrent calls to `Load` are serialized per manager. The registry itself is safe for concurrent reads and writes.
+Concurrent calls to `Load` are serialized per manager. The registry itself is safe for concurrent reads and writes. Module loading is serialized per manager so only one concurrent request can successfully register a given module name.
 
 ## Snapshots
 
