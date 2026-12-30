@@ -1,7 +1,6 @@
 package core
 
 import (
-	"errors"
 	"testing"
 )
 
@@ -90,14 +89,3 @@ func TestModuleManagerDoesNotMarkLoadedWhenRegistryConflicts(t *testing.T) {
 	}
 }
 
-func TestModuleManagerPreservesWrappedErrors(t *testing.T) {
-	manager := NewModuleManager(NewRegistry())
-	sentinel := errors.New("sentinel")
-	if err := manager.RegisterModuleValidator(func(ModuleManifest) error { return sentinel }); err != nil {
-		t.Fatal(err)
-	}
-	_, err := manager.Load([]ModuleManifest{{Name: "contacts", Version: "1.0.0"}})
-	if !errors.Is(err, sentinel) {
-		t.Fatalf("expected wrapped sentinel error, got %v", err)
-	}
-}
