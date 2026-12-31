@@ -2,12 +2,13 @@ package orm
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 )
 
 func TestDatabaseManagerRejectsInvalidConfig(t *testing.T) {
 	manager := NewDatabaseManager()
-	tests := []struct{name string; config DatabaseConfig}{
+	tests := []struct { name string; config DatabaseConfig }{
 		{"missing name", DatabaseConfig{Driver:"driver", DSN:"dsn"}},
 		{"missing driver", DatabaseConfig{Name:"default", DSN:"dsn"}},
 		{"missing dsn", DatabaseConfig{Name:"default", Driver:"driver"}},
