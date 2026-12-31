@@ -81,42 +81,41 @@ func fieldColumn(field Field) string {
 
 func (r *Repository) knownFields(values map[string]any, allowPrimaryAuto bool) ([]Field, []any, error) {
 	fields := make([]Field, 0, len(values))
+	consumed := make(map[string]struct{}, len(values))
 	for _, field := range r.model.Fields {
-		value, ok := values[field.Name]
-		if !ok {
-			value, ok = values[fieldColumn(field)]
-		}
+		value, key, ok := lookupFieldValue(values, field)
 		if !ok {
 			continue
 		}
+		consumed[key] = struct{}{}
 		if allowPrimaryAuto && field.PrimaryKey && field.AutoIncrement && value == nil {
 			continue
 		}
 		fields = append(fields, field)
-		_ = value
 	}
-	if len(fields) != len(values) {
-		known := make(map[string]struct{}, len(fields))
-		for _, field := range fields {
-			known[field.Name] = struct{}{}
-			known[fieldColumn(field)] = struct{}{}
-		}
-		for key := range values {
-			if _, ok := known[key]; !ok {
-				return nil, nil, fmt.Errorf("model %q has no field %q", r.model.Name, key)
-			}
+	for key := range values {
+		if _, ok := consumed[key]; !ok {
+			return nil, nil, fmt.Errorf("model %q has no field %q", r.model.Name, key)
 		}
 	}
 	sort.Slice(fields, func(i, j int) bool { return fieldColumn(fields[i]) < fieldColumn(fields[j]) })
 	args := make([]any, 0, len(fields))
 	for _, field := range fields {
-		value, ok := values[field.Name]
-		if !ok {
-			value = values[fieldColumn(field)]
-		}
+		value, _, _ := lookupFieldValue(values, field)
 		args = append(args, value)
 	}
 	return fields, args, nil
+}
+
+func lookupFieldValue(values map[string]any, field Field) (any, string, bool) {
+	if value, ok := values[field.Name]; ok {
+		return value, field.Name, true
+	}
+	column := fieldColumn(field)
+	if value, ok := values[column]; ok {
+		return value, column, true
+	}
+	return nil, "", false
 }
 
 func (r *Repository) Create(ctx context.Context, values map[string]any) (sql.Result, error) {
