@@ -1,56 +1,42 @@
 # Momken ORM
 
-A standalone Go ORM foundation with a database-neutral metadata, query-building, and schema inspection API.
+A standalone Go ORM foundation with database-neutral metadata, query building, connection lifecycle, transaction helpers, and schema inspection.
 
-## Supported dialects
+## Database drivers
 
-- PostgreSQL
-- MySQL
-- SQLite
-
-The package uses Go's standard `database/sql` interfaces. Applications choose and register their own database driver; this package does not import or bundle a driver.
-
-## Connection and inspection
+The package uses Go's standard `database/sql` interfaces and deliberately does not bundle vendor drivers. Applications register a driver (for example, a PostgreSQL, MySQL, or SQLite driver) and pass its registered name to `DatabaseManager`.
 
 ```go
-db, err := sql.Open("driver-name", "connection-string")
+manager := orm.NewDatabaseManager()
+err := manager.Add(ctx, orm.DatabaseConfig{
+    Name: "default", Driver: "registered-driver-name", DSN: connectionString,
+    MaxOpenConns: 20, MaxIdleConns: 5,
+})
 if err != nil { return err }
-
-inspector, err := orm.NewInspector(db, orm.PostgresDialect{})
-if err != nil { return err }
-
-tables, err := inspector.InspectTables(ctx, "public")
+defer manager.Close()
+db, ok := manager.Get("default")
 ```
 
-## Model metadata
+## Transactions
 
 ```go
-registry := orm.NewRegistry()
-err := registry.Register(orm.Model{
-    Name: "contacts.Contact",
-    Table: "contacts",
-    Fields: []orm.Field{
-        {Name: "id", Type: orm.FieldAuto, PrimaryKey: true},
-        {Name: "name", Type: orm.FieldString, Size: 160},
-        {Name: "email", Type: orm.FieldString, Unique: true},
-    },
+err := orm.WithinTransaction(ctx, db, nil, func(tx *sql.Tx) error {
+    _, err := tx.ExecContext(ctx, "UPDATE accounts SET balance = balance - ? WHERE id = ?", amount, accountID)
+    return err
 })
 ```
 
-## Django-inspired query building
+Use the placeholder syntax appropriate to the selected dialect. The helper commits on success and rolls back on callback failure; rollback errors are preserved with the original error.
+
+## Model metadata and Core integration
+
+The `orm` package does not depend on `core`. The optional adapter lives in `core` and converts core model declarations into ORM metadata:
 
 ```go
-query := orm.From(orm.PostgresDialect{}, "contacts").
-    Select("id", "email").
-    Where("active", "=", true).
-    OrderBy("id", true).
-    Limit(25)
-
-sql, args, err := query.Compile()
+metadata, err := core.ORMModel(definition)
+err = core.RegisterORMModels(coreRegistry, ormRegistry)
 ```
-
-QuerySet operations are immutable and compile values to bound parameters. Identifiers are quoted through the selected dialect.
 
 ## Current scope
 
-The initial package provides model metadata registration, dialect primitives, a parameterized SELECT QuerySet builder, and table/column introspection. Index and foreign-key inspection, migrations, relation loading, transactions, CRUD execution, and model persistence are planned next; they are not represented as implemented yet.
+The package provides metadata registration, PostgreSQL/MySQL/SQLite dialect primitives, parameterized SELECT compilation, table/column inspection, managed `database/sql` pools, and transaction boundaries. CRUD execution, model scanning, relation loading, migrations, durable unit-of-work, and complete index/foreign-key inspection remain future work.
